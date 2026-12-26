@@ -344,8 +344,7 @@ render();
   <p id="gateStatus" style="font-size:12px"></p>
  </div>
 </div>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script>
+<script src="https://accounts.google.com/gsi/client"></script>
 // Paste your Google OAuth 2.0 Web Client ID here after creating it in Google Cloud Console.
 const GOOGLE_CLIENT_ID = 'PASTE_YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID_HERE';
 const DRIVE_SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
@@ -361,14 +360,65 @@ function continueOffline(){
  if(savedGoogleEmail){document.getElementById('cloudUser').textContent=savedGoogleEmail+' · Offline';gate.style.display='none';}
  else {gateStatus.textContent='First sign in with Google while online. After that, you can reopen this device in offline mode.';}
 }
-function googleSignIn(){
- if(GOOGLE_CLIENT_ID.startsWith('PASTE_')){gateStatus.textContent='Add your Google OAuth Web Client ID to GOOGLE_CLIENT_ID in the HTML file, then deploy again.';return;}
- if(!window.google?.accounts?.oauth2){gateStatus.textContent='Google sign-in is loading. Please try again in a moment.';return;}
- const client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:async response=>{
-  if(response.error){gateStatus.textContent='Google sign-in failed: '+response.error;return;}googleToken=response.access_token;
-  try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleToken}});if(!r.ok)throw Error('Could not read Google account');const u=await r.json();setSignedIn(u.email||'Google account');}
-  catch(e){gateStatus.textContent=e.message;}
- }});client.requestAccessToken({prompt:'consent'});
+function googleSignIn() {
+    gateStatus.textContent = "Connecting to Google...";
+
+    if (!window.google ||
+        !google.accounts ||
+        !google.accounts.oauth2) {
+        gateStatus.textContent =
+            "Google library not loaded. Refresh and try again.";
+        return;
+    }
+
+    try {
+        const client = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: DRIVE_SCOPE,
+
+            callback: async function(response) {
+                if (response.error) {
+                    gateStatus.textContent =
+                        "Google error: " + response.error;
+                    return;
+                }
+
+                googleToken = response.access_token;
+
+                try {
+                    const result = await fetch(
+                        "https://www.googleapis.com/oauth2/v3/userinfo",
+                        {
+                            headers: {
+                                Authorization: "Bearer " + googleToken
+                            }
+                        }
+                    );
+
+                    if (!result.ok) {
+                        throw new Error("Account verification failed");
+                    }
+
+                    const user = await result.json();
+                    setSignedIn(user.email || "Google account");
+
+                } catch (error) {
+                    gateStatus.textContent = error.message;
+                }
+            },
+
+            error_callback: function(error) {
+                gateStatus.textContent =
+                    "Google popup error: " + error.type;
+            }
+        });
+
+        client.requestAccessToken({ prompt: "consent" });
+
+    } catch (error) {
+        gateStatus.textContent =
+            "Sign-in error: " + error.message;
+    }
 }
 document.getElementById('gateGoogleBtn').onclick=googleSignIn;
 document.getElementById('googleLoginBtn').onclick=googleSignIn;
