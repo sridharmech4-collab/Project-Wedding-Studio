@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#171923">
+<title>Wedding Studio Manager</title>
+<style>
+:root{--bg:#101218;--panel:#191d27;--panel2:#202633;--line:#303746;--text:#f4f5f7;--muted:#9da6b5;--gold:#d9ae70;--green:#78c99b;--red:#e47d7d;--blue:#80b8e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px clamp(16px,4vw,42px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;background:#151821;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e7c18b,#9a7044);display:grid;place-items:center;color:#171923;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0}.brand small{color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn,button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:10px;cursor:pointer;font:inherit}.btn.primary,button.primary{background:var(--gold);color:#211a12;border-color:var(--gold);font-weight:700}.btn.danger{color:#ffaaaa}
+nav{display:flex;gap:6px;padding:12px clamp(12px,4vw,42px);overflow:auto;border-bottom:1px solid var(--line);background:#141720}
+nav button{white-space:nowrap;border:0;color:var(--muted);background:transparent}nav button.active{background:var(--panel2);color:var(--gold)}
+main{max-width:1400px;margin:auto;padding:24px clamp(14px,4vw,42px) 60px}.page{display:none}.page.active{display:block}
+h2{font-size:24px;margin:0 0 5px}h3{font-size:17px;margin:0 0 14px}.sub{color:var(--muted);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.stat{font-size:28px;font-weight:750;margin:8px 0 2px}.muted{color:var(--muted)}.gold{color:var(--gold)}.green{color:var(--green)}.red{color:var(--red)}
+.two{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:17px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 12px}
+.list{display:grid;gap:9px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:var(--panel2);border-radius:10px}.item strong{display:block}.item small{color:var(--muted)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);font-weight:600}td{font-size:14px}.table-wrap{overflow:auto}
+.badge{display:inline-block;border-radius:20px;padding:4px 8px;background:#343b49;color:#dce2eb;font-size:11px;white-space:nowrap}.badge.done{background:#1f4936;color:#9de0b8}.badge.pending{background:#51412a;color:#f0cc8e}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{display:grid;gap:6px;color:var(--muted);font-size:13px}input,select,textarea{width:100%;background:#11151d;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit;min-width:0}textarea{min-height:82px;resize:vertical}.full{grid-column:1/-1}.form-actions{display:flex;gap:8px;justify-content:flex-end;grid-column:1/-1}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}.modal-box{width:min(760px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.close{font-size:22px;padding:3px 10px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.toolbar input{max-width:300px}.empty{padding:25px;text-align:center;color:var(--muted)}
+.progress{height:7px;background:#343b49;border-radius:10px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;background:var(--gold)}
+.workflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stage{background:var(--panel2);padding:12px;border-radius:11px}.stage label{font-size:12px}
+footer{border-top:1px solid var(--line);padding:18px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.workflow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){header{align-items:flex-start;flex-direction:column}.actions{width:100%}.actions button{flex:1}form{grid-template-columns:1fr}.full,.form-actions{grid-column:auto}.grid{gap:9px}.card{padding:13px}.stat{font-size:23px}.workflow{grid-template-columns:1fr}main{padding-top:18px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="mark">W</div><div><h1>Wedding Studio Manager</h1><small>Private · Offline · Owner workspace</small></div></div>
+ <div class="actions"><span id="cloudUser" style="color:var(--muted);font-size:12px;align-self:center">Google not connected</span><button id="googleLoginBtn">Sign in with Google</button><button id="driveBackupBtn">Drive backup</button><button id="driveRestoreBtn">Restore from Drive</button><button id="exportBtn">↓ Backup data</button><button id="importBtn">↑ Restore backup</button><button class="primary" id="newBookingTop">＋ New booking</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+</header>
+<nav>
+ <button class="active" data-page="dashboard">Dashboard</button><button data-page="bookings">Bookings</button><button data-page="projects">Projects</button><button data-page="budget">Budget</button><button data-page="feedback">Client feedback</button>
+</nav>
+<main>
+<section class="page active" id="dashboard">
+ <h2>Studio overview</h2><p class="sub">Your bookings, project progress and finances at a glance.</p>
+ <div class="grid">
+  <div class="card"><span class="muted">Total bookings</span><div class="stat" id="statBookings">0</div><small class="muted">All recorded clients</small></div>
+  <div class="card"><span class="muted">Upcoming events</span><div class="stat gold" id="statUpcoming">0</div><small class="muted">From today onwards</small></div>
+  <div class="card"><span class="muted">Payments pending</span><div class="stat red" id="statPending">₹0</div><small class="muted">Outstanding balance</small></div>
+  <div class="card"><span class="muted">Projects in progress</span><div class="stat green" id="statProjects">0</div><small class="muted">Not yet delivered</small></div>
+ </div>
+ <div class="two">
+  <div class="card"><h3>Upcoming bookings</h3><div id="upcomingList" class="list"></div></div>
+  <div class="card"><h3>Project progress</h3><div id="dashboardProjects" class="list"></div></div>
+ </div>
+ <div class="section-head"><h3>Quick actions</h3></div>
+ <div class="actions"><button class="primary" id="quickBooking">＋ Add booking</button><button id="quickProject" >＋ Add project</button><button id="quickExpense">＋ Add expense</button><button id="quickFeedback">＋ Add feedback</button></div>
+</section>
+
+<section class="page" id="bookings">
+ <h2>Bookings & calendar</h2><p class="sub">Record event dates, call times, venues and client package details.</p>
+ <div class="toolbar"><input id="bookingSearch" placeholder="Search client, phone or event…"><button class="primary" id="addBooking">＋ New booking</button></div>
+ <div class="card table-wrap"><table><thead><tr><th>Client / Contact</th><th>Event & venue</th><th>Date & time</th><th>Package</th><th>Budget</th><th>Status</th><th>Actions</th></tr></thead><tbody id="bookingRows"></tbody></table><div id="bookingEmpty" class="empty">No bookings yet. Add your first client booking.</div></div>
+</section>
+
+<section class="page" id="projects">
+ <h2>Project management</h2><p class="sub">Track every job from photo selection to final delivery.</p>
+ <div class="toolbar"><input id="projectSearch" placeholder="Search client or project…"><button class="primary" id="addProject">＋ New project</button></div>
+ <div id="projectCards" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))"></div>
+ <div id="projectEmpty" class="empty card">No projects yet. Create a project or add one from a booking.</div>
+</section>
+
+<section class="page" id="budget">
+ <h2>Budget & expenses</h2><p class="sub">Monitor client payments, production costs and project profit.</p>
+ <div class="grid">
+  <div class="card"><span class="muted">Total package value</span><div class="stat" id="budgetRevenue">₹0</div></div>
+  <div class="card"><span class="muted">Amount received</span><div class="stat green" id="budgetReceived">₹0</div></div>
+  <div class="card"><span class="muted">Balance to collect</span><div class="stat red" id="budgetBalance">₹0</div></div>
+  <div class="card"><span class="muted">Recorded expenses</span><div class="stat gold" id="budgetExpenses">₹0</div></div>
+ </div>
+ <div class="section-head"><h3>Payment & expense records</h3><div class="actions"><button id="addPayment">＋ Record payment</button><button class="primary" id="addExpense">＋ Add expense</button></div></div>
+ <div class="card table-wrap"><table><thead><tr><th>Date</th><th>Client / Project</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody id="moneyRows"></tbody></table><div id="moneyEmpty" class="empty">No payment or expense records yet.</div></div>
+</section>
+
+<section class="page" id="feedback">
+ <h2>Client feedback & approvals</h2><p class="sub">Keep notes about selections, album proofs, video previews and final approval.</p>
+ <div class="toolbar"><button class="primary" id="addFeedback">＋ Add feedback</button></div>
+ <div id="feedbackList" class="list"></div><div id="feedbackEmpty" class="empty card">No client feedback recorded yet.</div>
+</section>
+</main>
+<footer>Wedding Studio Manager · Data stays in this browser on this device. Export backups regularly.</footer>
+
+<div class="modal" id="modal"><div class="modal-box"><div class="modal-head"><h3 id="modalTitle">Add</h3><button class="close" id="closeModal">×</button></div><div id="modalContent"></div></div></div>
+<script>
+const KEY='weddingStudioManager_v1';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{bookings:[],projects:[],money:[],feedback:[]}}catch(e){return {bookings:[],projects:[],money:[],feedback:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function page(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>page(b.dataset.page));
+function modal(title,html){$('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').classList.add('show')}
+function close(){ $('modal').classList.remove('show') }
+$('closeModal').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal'))close()};
+function field(label,name,type='text',value='',extra=''){return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`}
+function area(label,name,value=''){return `<label class="full">${label}<textarea name="${name}">${esc(value)}</textarea></label>`}
+function select(label,name,options,value=''){return `<label>${label}<select name="${name}">${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
+function formWrap(inner,submit='Save'){return `<form id="dataForm">${inner}<div class="form-actions"><button type="button" id="cancelForm">Cancel</button><button class="primary" type="submit">${submit}</button></div></form>`}
+function openBooking(id){let b=db.bookings.find(x=>x.id===id)||{};modal(id?'Edit booking':'New booking',formWrap(
+ field('Client name *','client','text',b.client||'','required')+field('Phone number','phone','tel',b.phone||'')+
+ field('Event name','event','text',b.event||'Wedding')+field('Venue / location','venue','text',b.venue||'')+
+ field('Event date *','date','date',b.date||'','required')+field('Start time','time','time',b.time||'')+
+ field('End time','endTime','time',b.endTime||'')+field('Package / coverage','package','text',b.package||'')+
+ field('Total package amount (₹)','amount','number',b.amount??'','min="0" step="0.01"')+
+ field('Advance received (₹)','advance','number',b.advance??'','min="0" step="0.01"')+
+ select('Booking status','status',['Enquiry','Tentative','Confirmed','Completed','Cancelled'],b.status||'Enquiry')+
+ area('Client requirements / notes','notes',b.notes||'')) );
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.amount=+d.amount||0;d.advance=+d.advance||0;if(d.advance>d.amount&&!confirm('Advance is greater than package amount. Save anyway?'))return;
+ if(id)Object.assign(b,d);else db.bookings.push({id:uid(),...d});close();save()};
+}
+function openProject(id){let p=db.projects.find(x=>x.id===id)||{};let stages=['Photo selection','Photo editing','Album making','Video editing','Client feedback','Final delivery'];
+modal(id?'Edit project':'New project',formWrap(
+ select('Linked booking / client','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client+' · '+b.date)),p.bookingId||'')+
+ field('Project title *','title','text',p.title||'Wedding project','required')+
+ field('Target delivery date','due','date',p.due||'')+
+ select('Overall status','status',['Not started','In progress','Waiting for client','Completed'],p.status||'Not started')+
+ stages.map((s,i)=>select(s,'stage'+i,['Pending','In progress','Waiting for client','Completed'],(p.stages||[])[i]||'Pending')).join('')+
+ area('Internal notes','notes',p.notes||'')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));let stages=Array.from({length:6},(_,i)=>d['stage'+i]);let linked=d.bookingId;let client=linked?linked.split('|')[1]:'';if(id)Object.assign(p,{...d,stages,client});else db.projects.push({id:uid(),...d,stages,client});close();save()};
+}
+function openMoney(type){let isPay=type==='Payment';modal('Record '+type,formWrap(
+ field('Date','date','date',today())+
+ select('Client / project','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client)))+
+ (isPay?select('Payment method','category',['Cash','UPI','Bank transfer','Other']):select('Expense category','category',['Album printing','Photo editing','Video editing','Travel / fuel','Accommodation','Equipment','Assistant / staff','Other']))+
+ field('Amount (₹) *','amount','number','','required min="1" step="0.01"')+
+ area('Note','note')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.amount=+d.amount;d.type=type;if(type==='Payment'&&d.bookingId){let id=d.bookingId.split('|')[0],b=db.bookings.find(x=>x.id===id);if(b)b.advance=(+b.advance||0)+d.amount}db.money.push({id:uid(),...d,bookingId:d.bookingId?d.bookingId.split('|')[0]:''});close();save()};
+}
+function openFeedback(id){let f=db.feedback.find(x=>x.id===id)||{};modal(id?'Edit feedback':'Add client feedback',formWrap(
+ select('Client / booking','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client+' · '+b.date)),f.bookingId||'')+
+ select('Feedback stage','stage',['Photo selection','Album design','Album correction','Video preview','Final delivery','General'],f.stage||'Album design')+
+ select('Approval status','status',['Awaiting feedback','Approved','Changes requested'],f.status||'Awaiting feedback')+
+ field('Date','date','date',f.date||today())+
+ field('Rating (1–5)','rating','number',f.rating||'','min="1" max="5"')+
+ area('Client comments / requested changes','comment',f.comment||'')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));if(d.bookingId)d.bookingId=d.bookingId.split('|')[0];if(id)Object.assign(f,d);else db.feedback.push({id:uid(),...d});close();save()};
+}
+function remove(kind,id){if(!confirm('Delete this record? This cannot be undone unless you have a backup.'))return;db[kind]=db[kind].filter(x=>x.id!==id);save()}
+function render(){
+ const total=db.bookings.reduce((s,b)=>s+(+b.amount||0),0),received=db.bookings.reduce((s,b)=>s+(+b.advance||0),0),expenses=db.money.filter(m=>m.type==='Expense').reduce((s,m)=>s+(+m.amount||0),0);
+ $('statBookings').textContent=db.bookings.length;$('statUpcoming').textContent=db.bookings.filter(b=>b.date>=today()&&b.status!=='Cancelled').length;$('statPending').textContent=money(Math.max(0,total-received));$('statProjects').textContent=db.projects.filter(p=>p.status!=='Completed').length;
+ $('budgetRevenue').textContent=money(total);$('budgetReceived').textContent=money(received);$('budgetBalance').textContent=money(Math.max(0,total-received));$('budgetExpenses').textContent=money(expenses);
+ const upcoming=db.bookings.filter(b=>b.date>=today()&&b.status!=='Cancelled').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+ $('upcomingList').innerHTML=upcoming.length?upcoming.map(b=>`<div class="item"><div><strong>${esc(b.client)} · ${esc(b.event)}</strong><small>${esc(b.date)} ${esc(b.time||'')} · ${esc(b.venue||'Venue not set')}</small></div><span class="badge">${esc(b.status)}</span></div>`).join(''):'<div class="empty">No upcoming bookings.</div>';
+ $('dashboardProjects').innerHTML=db.projects.slice(0,5).map(p=>{let done=(p.stages||[]).filter(s=>s==='Completed').length;return `<div><div class="item"><div><strong>${esc(p.title)}</strong><small>${done}/6 stages completed</small></div><span class="badge">${esc(p.status)}</span></div><div class="progress"><span style="width:${done/6*100}%"></span></div></div>`}).join('')||'<div class="empty">No projects yet.</div>';
+ let q=($('bookingSearch')?.value||'').toLowerCase();let bs=db.bookings.filter(b=>(b.client+' '+b.phone+' '+b.event+' '+b.venue).toLowerCase().includes(q)).sort((a,b)=>a.date.localeCompare(b.date));
+ $('bookingRows').innerHTML=bs.map(b=>`<tr><td><strong>${esc(b.client)}</strong><br><span class="muted">${esc(b.phone||'')}</span></td><td>${esc(b.event)}<br><span class="muted">${esc(b.venue||'')}</span></td><td>${esc(b.date)}<br>${esc(b.time||'')} ${b.endTime?'– '+esc(b.endTime):''}</td><td>${esc(b.package||'—')}</td><td>${money(b.amount)}<br><span class="muted">Received ${money(b.advance)}</span></td><td><span class="badge">${esc(b.status)}</span></td><td><button onclick="openBooking('${b.id}')">Edit</button> <button class="danger" onclick="remove('bookings','${b.id}')">×</button></td></tr>`).join('');
+ $('bookingEmpty').style.display=bs.length?'none':'block';
+ let pq=($('projectSearch')?.value||'').toLowerCase();let ps=db.projects.filter(p=>(p.title+' '+(p.client||'')).toLowerCase().includes(pq));
+ $('projectCards').innerHTML=ps.map(p=>{let done=(p.stages||[]).filter(s=>s==='Completed').length;return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(p.title)}</strong><span class="badge">${esc(p.status)}</span></div><p class="muted">${esc(p.client||'No linked client')} · Due ${esc(p.due||'Not set')}</p><div class="progress"><span style="width:${done/6*100}%"></span></div><small class="muted">${done} of 6 stages completed</small><div class="workflow" style="margin-top:13px">${['Photo selection','Photo editing','Album making','Video editing','Client feedback','Final delivery'].map((s,i)=>`<div class="stage"><label>${s}</label><div><span class="badge ${p.stages[i]==='Completed'?'done':p.stages[i]==='Pending'?'pending':''}">${esc(p.stages[i]||'Pending')}</span></div></div>`).join('')}</div><div class="actions" style="margin-top:13px"><button onclick="openProject('${p.id}')">Update project</button><button class="danger" onclick="remove('projects','${p.id}')">Delete</button></div></div>`}).join('');
+ $('projectEmpty').style.display=ps.length?'none':'block';
+ $('moneyRows').innerHTML=db.money.slice().reverse().map(m=>{let b=db.bookings.find(x=>x.id===m.bookingId);return `<tr><td>${esc(m.date)}</td><td>${esc(b?.client||'—')}</td><td><span class="badge ${m.type==='Payment'?'done':'pending'}">${esc(m.type)}</span></td><td>${esc(m.category)}</td><td>${money(m.amount)}</td><td>${esc(m.note||'')}</td><td><button class="danger" onclick="remove('money','${m.id}')">×</button></td></tr>`}).join('');$('moneyEmpty').style.display=db.money.length?'none':'block';
+ $('feedbackList').innerHTML=db.feedback.slice().reverse().map(f=>{let b=db.bookings.find(x=>x.id===f.bookingId);return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><div><strong>${esc(b?.client||'Client not linked')} · ${esc(f.stage)}</strong><div class="muted">${esc(f.date||'')} ${f.rating?'· '+esc(f.rating)+'/5':''}</div></div><span class="badge ${f.status==='Approved'?'done':f.status==='Changes requested'?'pending':''}">${esc(f.status)}</span></div><p>${esc(f.comment||'No comment added')}</p><div class="actions"><button onclick="openFeedback('${f.id}')">Edit</button><button class="danger" onclick="remove('feedback','${f.id}')">Delete</button></div></div>`}).join('');$('feedbackEmpty').style.display=db.feedback.length?'none':'block';
+}
+$('addBooking').onclick=$('newBookingTop').onclick=$('quickBooking').onclick=()=>openBooking();
+$('addProject').onclick=$('quickProject').onclick=()=>openProject();
+$('addExpense').onclick=$('quickExpense').onclick=()=>openMoney('Expense');$('addPayment').onclick=()=>openMoney('Payment');
+$('addFeedback').onclick=$('quickFeedback').onclick=()=>openFeedback();
+$('bookingSearch').oninput=render;$('projectSearch').oninput=render;
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wedding-studio-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.bookings||!d.projects||!d.money||!d.feedback)throw Error('Invalid backup');if(confirm('Restore this backup? It will replace the data currently saved in this browser.')){db=d;save();alert('Backup restored.')}}catch(err){alert('Could not restore: '+err.message)}e.target.value=''};
+render();
+</script>
+
+<style>
+#googleGate{position:fixed;inset:0;background:#101218;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px}
+#googleGate .gatebox{width:min(480px,100%);background:#191d27;border:1px solid #303746;border-radius:18px;padding:26px;text-align:center}
+#googleGate .gateicon{width:58px;height:58px;border-radius:17px;background:#fff;color:#4285f4;display:grid;place-items:center;font-size:30px;font-weight:800;margin:0 auto 16px}
+#googleGate p{color:#9da6b5;line-height:1.6}#googleGate .gate-actions{display:grid;gap:10px;margin-top:18px}
+#googleGate button{padding:12px}#googleGate .setup{font-size:12px;text-align:left;background:#11151d;border-radius:10px;padding:12px;margin-top:14px;overflow-wrap:anywhere}
+</style>
+<div id="googleGate">
+ <div class="gatebox">
+  <div class="gateicon">G</div>
+  <h2>Wedding Studio Manager</h2>
+  <p>Owner sign-in with Google. Your working data remains saved on this device; use Google Drive backup to protect and restore it.</p>
+  <div class="gate-actions"><button class="primary" id="gateGoogleBtn">Continue with Google</button><button id="offlineBtn">Continue offline on this device</button></div>
+  <div class="setup"><strong>Google setup required before first sign-in</strong><br>Deploy this app on HTTPS, create a Google OAuth Web Client ID, then add it to the app configuration as GOOGLE_CLIENT_ID. The setup steps are provided with the app.</div>
+  <p id="gateStatus" style="font-size:12px"></p>
+ </div>
+</div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+// Paste your Google OAuth 2.0 Web Client ID here after creating it in Google Cloud Console.
+const GOOGLE_CLIENT_ID = 'PASTE_YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID_HERE';
+const DRIVE_SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+let googleToken = null;
+const gate = document.getElementById('googleGate');
+const gateStatus = document.getElementById('gateStatus');
+const savedGoogleEmail = localStorage.getItem('wsm_owner_email') || '';
+function setSignedIn(email){
+ localStorage.setItem('wsm_owner_email',email);document.getElementById('cloudUser').textContent=email+' · Google';
+ document.getElementById('googleLoginBtn').textContent='Google connected';gate.style.display='none';
+}
+function continueOffline(){
+ if(savedGoogleEmail){document.getElementById('cloudUser').textContent=savedGoogleEmail+' · Offline';gate.style.display='none';}
+ else {gateStatus.textContent='First sign in with Google while online. After that, you can reopen this device in offline mode.';}
+}
+function googleSignIn(){
+ if(GOOGLE_CLIENT_ID.startsWith('PASTE_')){gateStatus.textContent='Add your Google OAuth Web Client ID to GOOGLE_CLIENT_ID in the HTML file, then deploy again.';return;}
+ if(!window.google?.accounts?.oauth2){gateStatus.textContent='Google sign-in is loading. Please try again in a moment.';return;}
+ const client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:async response=>{
+  if(response.error){gateStatus.textContent='Google sign-in failed: '+response.error;return;}googleToken=response.access_token;
+  try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+googleToken}});if(!r.ok)throw Error('Could not read Google account');const u=await r.json();setSignedIn(u.email||'Google account');}
+  catch(e){gateStatus.textContent=e.message;}
+ }});client.requestAccessToken({prompt:'consent'});
+}
+document.getElementById('gateGoogleBtn').onclick=googleSignIn;
+document.getElementById('googleLoginBtn').onclick=googleSignIn;
+document.getElementById('offlineBtn').onclick=continueOffline;
+if(savedGoogleEmail){document.getElementById('cloudUser').textContent=savedGoogleEmail+' · Offline';}
+async function driveRequest(url,options={}){if(!googleToken)throw Error('Sign in with Google first to use Drive.');let r=await fetch(url,{...options,headers:{Authorization:'Bearer '+googleToken,...(options.headers||{})}});if(!r.ok)throw Error('Google Drive request failed ('+r.status+'). Please sign in again and retry.');return r;}
+async function driveBackup(){try{if(!googleToken)throw Error('Connect Google while online before backing up.');const payload=JSON.stringify(db,null,2);const list=await driveRequest("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27wedding-studio-manager-backup.json%27%20and%20trashed%3Dfalse&fields=files(id,name)");const found=(await list.json()).files||[];let response;
+ if(found.length){response=await driveRequest('https://www.googleapis.com/upload/drive/v3/files/'+found[0].id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:payload});}
+ else{const boundary='wsm_boundary_83921';const metadata={name:'wedding-studio-manager-backup.json',parents:['appDataFolder'],mimeType:'application/json'};const body='--'+boundary+'
+Content-Type: application/json; charset=UTF-8
+
+'+JSON.stringify(metadata)+'
+--'+boundary+'
+Content-Type: application/json
+
+'+payload+'
+--'+boundary+'--';response=await driveRequest('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});}
+ alert('Backup saved to your Google Drive app data.');}catch(e){alert(e.message);}}
+async function driveRestore(){try{if(!googleToken)throw Error('Connect Google while online before restoring.');const l=await driveRequest("https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27wedding-studio-manager-backup.json%27%20and%20trashed%3Dfalse&fields=files(id,name)");const files=(await l.json()).files||[];if(!files.length)throw Error('No Wedding Studio Manager backup found in this Google account.');const r=await driveRequest('https://www.googleapis.com/drive/v3/files/'+files[0].id+'?alt=media');const d=await r.json();if(!d.bookings||!d.projects||!d.money||!d.feedback)throw Error('Backup file is not valid.');if(confirm('Restore this Google Drive backup? Current data on this device will be replaced.')){db=d;save();alert('Google Drive backup restored.');}}catch(e){alert(e.message);}}
+document.getElementById('driveBackupBtn').onclick=driveBackup;
+document.getElementById('driveRestoreBtn').onclick=driveRestore;
+</script>
+
+</body></html>
