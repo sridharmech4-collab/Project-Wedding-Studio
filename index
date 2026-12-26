@@ -235,6 +235,82 @@ function render(){
  $('bookingRows').innerHTML=bs.map(b=>`<tr><td><strong>${esc(b.client)}</strong><br><span class="muted">${esc(b.phone||'')}</span></td><td>${esc(b.event)}<br><span class="muted">${esc(b.venue||'')}</span></td><td>${esc(b.date)}<br>${esc(b.time||'')} ${b.endTime?'– '+esc(b.endTime):''}</td><td>${esc(b.package||'—')}</td><td>${money(b.amount)}<br><span class="muted">Received ${money(b.advance)}</span></td><td><span class="badge">${esc(b.status)}</span></td><td><button onclick="openBooking('${b.id}')">Edit</button> <button class="danger" onclick="remove('bookings','${b.id}')">×</button></td></tr>`).join('');
  $('bookingEmpty').style.display=bs.length?'none':'block';
  let pq=($('projectSearch')?.value||'').toLowerCase();let ps=db.projects.filter(p=>(p.title+' '+(p.client||'')).toLowerCase().includes(pq));
+ $('projectCards').innerHTML=ps.map(p=>{let done=(p.stages||[]).filter(s=>s==='Completed').length;return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(p.title)}</strong><span class="badge">${esc(p.status)}</span></div><p class="muted">${esc(p.client||'No linked client')} · Due ${esc(p.due||'Not set')}</p><div class="progress"><span style="width:${done/6*100}%"></span></div><small class="muted">${done} of 6 stages completed</small><div class="workflow" style="margin-top:13px">${['Photo selection','Photo edi</div>
+</section>
+</main>
+<footer>Wedding Studio Manager · Data stays in this browser on this device. Export backups regularly.</footer>
+
+<div class="modal" id="modal"><div class="modal-box"><div class="modal-head"><h3 id="modalTitle">Add</h3><button class="close" id="closeModal">×</button></div><div id="modalContent"></div></div></div>
+<script>
+const KEY='weddingStudioManager_v1';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{bookings:[],projects:[],money:[],feedback:[]}}catch(e){return {bookings:[],projects:[],money:[],feedback:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function page(name){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>page(b.dataset.page));
+function modal(title,html){$('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').classList.add('show')}
+function close(){ $('modal').classList.remove('show') }
+$('closeModal').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal'))close()};
+function field(label,name,type='text',value='',extra=''){return `<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${extra}></label>`}
+function area(label,name,value=''){return `<label class="full">${label}<textarea name="${name}">${esc(value)}</textarea></label>`}
+function select(label,name,options,value=''){return `<label>${label}<select name="${name}">${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
+function formWrap(inner,submit='Save'){return `<form id="dataForm">${inner}<div class="form-actions"><button type="button" id="cancelForm">Cancel</button><button class="primary" type="submit">${submit}</button></div></form>`}
+function openBooking(id){let b=db.bookings.find(x=>x.id===id)||{};modal(id?'Edit booking':'New booking',formWrap(
+ field('Client name *','client','text',b.client||'','required')+field('Phone number','phone','tel',b.phone||'')+
+ field('Event name','event','text',b.event||'Wedding')+field('Venue / location','venue','text',b.venue||'')+
+ field('Event date *','date','date',b.date||'','required')+field('Start time','time','time',b.time||'')+
+ field('End time','endTime','time',b.endTime||'')+field('Package / coverage','package','text',b.package||'')+
+ field('Total package amount (₹)','amount','number',b.amount??'','min="0" step="0.01"')+
+ field('Advance received (₹)','advance','number',b.advance??'','min="0" step="0.01"')+
+ select('Booking status','status',['Enquiry','Tentative','Confirmed','Completed','Cancelled'],b.status||'Enquiry')+
+ area('Client requirements / notes','notes',b.notes||'')) );
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.amount=+d.amount||0;d.advance=+d.advance||0;if(d.advance>d.amount&&!confirm('Advance is greater than package amount. Save anyway?'))return;
+ if(id)Object.assign(b,d);else db.bookings.push({id:uid(),...d});close();save()};
+}
+function openProject(id){let p=db.projects.find(x=>x.id===id)||{};let stages=['Photo selection','Photo editing','Album making','Video editing','Client feedback','Final delivery'];
+modal(id?'Edit project':'New project',formWrap(
+ select('Linked booking / client','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client+' · '+b.date)),p.bookingId||'')+
+ field('Project title *','title','text',p.title||'Wedding project','required')+
+ field('Target delivery date','due','date',p.due||'')+
+ select('Overall status','status',['Not started','In progress','Waiting for client','Completed'],p.status||'Not started')+
+ stages.map((s,i)=>select(s,'stage'+i,['Pending','In progress','Waiting for client','Completed'],(p.stages||[])[i]||'Pending')).join('')+
+ area('Internal notes','notes',p.notes||'')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));let stages=Array.from({length:6},(_,i)=>d['stage'+i]);let linked=d.bookingId;let client=linked?linked.split('|')[1]:'';if(id)Object.assign(p,{...d,stages,client});else db.projects.push({id:uid(),...d,stages,client});close();save()};
+}
+function openMoney(type){let isPay=type==='Payment';modal('Record '+type,formWrap(
+ field('Date','date','date',today())+
+ select('Client / project','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client)))+
+ (isPay?select('Payment method','category',['Cash','UPI','Bank transfer','Other']):select('Expense category','category',['Album printing','Photo editing','Video editing','Travel / fuel','Accommodation','Equipment','Assistant / staff','Other']))+
+ field('Amount (₹) *','amount','number','','required min="1" step="0.01"')+
+ area('Note','note')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));d.amount=+d.amount;d.type=type;if(type==='Payment'&&d.bookingId){let id=d.bookingId.split('|')[0],b=db.bookings.find(x=>x.id===id);if(b)b.advance=(+b.advance||0)+d.amount}db.money.push({id:uid(),...d,bookingId:d.bookingId?d.bookingId.split('|')[0]:''});close();save()};
+}
+function openFeedback(id){let f=db.feedback.find(x=>x.id===id)||{};modal(id?'Edit feedback':'Add client feedback',formWrap(
+ select('Client / booking','bookingId',[''].concat(db.bookings.map(b=>b.id+'|'+b.client+' · '+b.date)),f.bookingId||'')+
+ select('Feedback stage','stage',['Photo selection','Album design','Album correction','Video preview','Final delivery','General'],f.stage||'Album design')+
+ select('Approval status','status',['Awaiting feedback','Approved','Changes requested'],f.status||'Awaiting feedback')+
+ field('Date','date','date',f.date||today())+
+ field('Rating (1–5)','rating','number',f.rating||'','min="1" max="5"')+
+ area('Client comments / requested changes','comment',f.comment||'')));
+ $('cancelForm').onclick=close;$('dataForm').onsubmit=e=>{e.preventDefault();let d=Object.fromEntries(new FormData(e.target));if(d.bookingId)d.bookingId=d.bookingId.split('|')[0];if(id)Object.assign(f,d);else db.feedback.push({id:uid(),...d});close();save()};
+}
+function remove(kind,id){if(!confirm('Delete this record? This cannot be undone unless you have a backup.'))return;db[kind]=db[kind].filter(x=>x.id!==id);save()}
+function render(){
+ const total=db.bookings.reduce((s,b)=>s+(+b.amount||0),0),received=db.bookings.reduce((s,b)=>s+(+b.advance||0),0),expenses=db.money.filter(m=>m.type==='Expense').reduce((s,m)=>s+(+m.amount||0),0);
+ $('statBookings').textContent=db.bookings.length;$('statUpcoming').textContent=db.bookings.filter(b=>b.date>=today()&&b.status!=='Cancelled').length;$('statPending').textContent=money(Math.max(0,total-received));$('statProjects').textContent=db.projects.filter(p=>p.status!=='Completed').length;
+ $('budgetRevenue').textContent=money(total);$('budgetReceived').textContent=money(received);$('budgetBalance').textContent=money(Math.max(0,total-received));$('budgetExpenses').textContent=money(expenses);
+ const upcoming=db.bookings.filter(b=>b.date>=today()&&b.status!=='Cancelled').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+ $('upcomingList').innerHTML=upcoming.length?upcoming.map(b=>`<div class="item"><div><strong>${esc(b.client)} · ${esc(b.event)}</strong><small>${esc(b.date)} ${esc(b.time||'')} · ${esc(b.venue||'Venue not set')}</small></div><span class="badge">${esc(b.status)}</span></div>`).join(''):'<div class="empty">No upcoming bookings.</div>';
+ $('dashboardProjects').innerHTML=db.projects.slice(0,5).map(p=>{let done=(p.stages||[]).filter(s=>s==='Completed').length;return `<div><div class="item"><div><strong>${esc(p.title)}</strong><small>${done}/6 stages completed</small></div><span class="badge">${esc(p.status)}</span></div><div class="progress"><span style="width:${done/6*100}%"></span></div></div>`}).join('')||'<div class="empty">No projects yet.</div>';
+ let q=($('bookingSearch')?.value||'').toLowerCase();let bs=db.bookings.filter(b=>(b.client+' '+b.phone+' '+b.event+' '+b.venue).toLowerCase().includes(q)).sort((a,b)=>a.date.localeCompare(b.date));
+ $('bookingRows').innerHTML=bs.map(b=>`<tr><td><strong>${esc(b.client)}</strong><br><span class="muted">${esc(b.phone||'')}</span></td><td>${esc(b.event)}<br><span class="muted">${esc(b.venue||'')}</span></td><td>${esc(b.date)}<br>${esc(b.time||'')} ${b.endTime?'– '+esc(b.endTime):''}</td><td>${esc(b.package||'—')}</td><td>${money(b.amount)}<br><span class="muted">Received ${money(b.advance)}</span></td><td><span class="badge">${esc(b.status)}</span></td><td><button onclick="openBooking('${b.id}')">Edit</button> <button class="danger" onclick="remove('bookings','${b.id}')">×</button></td></tr>`).join('');
+ $('bookingEmpty').style.display=bs.length?'none':'block';
+ let pq=($('projectSearch')?.value||'').toLowerCase();let ps=db.projects.filter(p=>(p.title+' '+(p.client||'')).toLowerCase().includes(pq));
  $('projectCards').innerHTML=ps.map(p=>{let done=(p.stages||[]).filter(s=>s==='Completed').length;return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(p.title)}</strong><span class="badge">${esc(p.status)}</span></div><p class="muted">${esc(p.client||'No linked client')} · Due ${esc(p.due||'Not set')}</p><div class="progress"><span style="width:${done/6*100}%"></span></div><small class="muted">${done} of 6 stages completed</small><div class="workflow" style="margin-top:13px">${['Photo selection','Photo editing','Album making','Video editing','Client feedback','Final delivery'].map((s,i)=>`<div class="stage"><label>${s}</label><div><span class="badge ${p.stages[i]==='Completed'?'done':p.stages[i]==='Pending'?'pending':''}">${esc(p.stages[i]||'Pending')}</span></div></div>`).join('')}</div><div class="actions" style="margin-top:13px"><button onclick="openProject('${p.id}')">Update project</button><button class="danger" onclick="remove('projects','${p.id}')">Delete</button></div></div>`}).join('');
  $('projectEmpty').style.display=ps.length?'none':'block';
  $('moneyRows').innerHTML=db.money.slice().reverse().map(m=>{let b=db.bookings.find(x=>x.id===m.bookingId);return `<tr><td>${esc(m.date)}</td><td>${esc(b?.client||'—')}</td><td><span class="badge ${m.type==='Payment'?'done':'pending'}">${esc(m.type)}</span></td><td>${esc(m.category)}</td><td>${money(m.amount)}</td><td>${esc(m.note||'')}</td><td><button class="danger" onclick="remove('money','${m.id}')">×</button></td></tr>`}).join('');$('moneyEmpty').style.display=db.money.length?'none':'block';
